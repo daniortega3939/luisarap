@@ -56,7 +56,15 @@
   .ic { background:none; border:0; color:var(--texto); width:40px; height:40px; cursor:pointer; display:grid; place-items:center; }
   .ic svg { width:24px; height:24px; }
   .prog { grid-column:1/-1; height:4px; background:rgba(255,255,255,.2); border-radius:2px; cursor:pointer; position:relative; }
-  .prog i { position:absolute; left:0; top:0; bottom:0; background:var(--acento); border-radius:2px; width:0; }
+  .prog i { position:absolute; left:0; top:0; bottom:0; background:var(--acento); border-radius:2px; width:0; pointer-events:none; }
+  .prog b { position:absolute; top:50%; left:0; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:50%; background:#fff; pointer-events:none; }
+  .prog { touch-action:none; }
+  .prog::before { content:""; position:absolute; left:0; right:0; top:-12px; bottom:-12px; }
+  .salto { font-size:13px; font-weight:700; width:36px !important; }
+  .tiempos.mini { grid-column:1/-1; display:flex; justify-content:space-between; color:var(--gris); font-size:11px; margin-top:-6px; font-variant-numeric:tabular-nums; }
+  #barra .ic { width:34px; }
+  #barra > div:nth-child(2) { min-width:0; }
+  #barra .ctrl { gap:2px; }
   /* modo tele */
   #tele { position:fixed; inset:0; background:#000 center/cover no-repeat; display:none; z-index:10; }
   #tele.on { display:block; }
@@ -94,23 +102,28 @@
   <div><div class="titulo" id="barraTitulo"></div><div class="artista" id="barraArtista"></div></div>
   <div class="ctrl">
     <button class="ic" id="ant" aria-label="Anterior"></button>
+    <button class="ic salto" id="menos" aria-label="Atrasar 10 segundos">-10</button>
     <button class="ic" id="pp" aria-label="Reproducir o pausar"></button>
+    <button class="ic salto" id="mas" aria-label="Adelantar 10 segundos">+10</button>
     <button class="ic" id="sig" aria-label="Siguiente"></button>
   </div>
-  <div class="prog" id="prog"><i></i></div>
+  <div class="prog" id="prog"><i></i><b></b></div>
+  <div class="tiempos mini"><span id="barAct">0:00</span><span id="barTot">0:00</span></div>
 </div>
 
 <div id="tele">
   <div class="ctrl">
     <button class="ic" id="tAnt" aria-label="Anterior"></button>
+    <button class="ic salto" id="tMenos" aria-label="Atrasar 10 segundos">-10</button>
     <button class="ic" id="tPp" aria-label="Reproducir o pausar"></button>
+    <button class="ic salto" id="tMas" aria-label="Adelantar 10 segundos">+10</button>
     <button class="ic" id="tSig" aria-label="Siguiente"></button>
   </div>
   <button class="ic cerrar" id="cerrarTele" aria-label="Cerrar modo tele"></button>
   <div class="info">
     <div class="t" id="teleTitulo"></div>
     <div class="a" id="teleArtista"></div>
-    <div class="prog" id="teleProg"><i></i></div>
+    <div class="prog" id="teleProg"><i></i><b></b></div>
     <div class="tiempos"><span id="teleAct">0:00</span><span id="teleTot">0:00</span></div>
   </div>
 </div>
@@ -119,7 +132,7 @@
 
 <script>
 const PISTAS = [
-  { titulo:"Hola, soy Luis (intro)", artista:"LuisaRap", audio:"audio/00-intro.mp3", fondo:"img/estudio.jpg" },
+  { titulo:"Intro: Me llamo Luis", artista:"LuisaRap", audio:"audio/00-intro.mp3", fondo:"img/estudio.jpg" },
   { titulo:"She Don't Give a Fo", artista:"LuisaRap", audio:"audio/01.mp3", fondo:"img/fondo1.jpg" },
   { titulo:"malibU", artista:"LuisaRap", audio:"audio/02.mp3", fondo:"img/fondo2.jpg" },
   { titulo:"DtMF", artista:"LuisaRap", audio:"audio/03.mp3", fondo:"img/fondo3.jpg" },
@@ -208,8 +221,19 @@ $("botonTele").onclick = () => {
   document.documentElement.requestFullscreen?.().catch(() => {});
 };
 $("barraImg").onclick = () => $("tele").classList.add("on");
-[$("prog"), $("teleProg")].forEach(b => b.onclick = e => {
-  const r = b.getBoundingClientRect(); if (audio.duration) audio.currentTime = (e.clientX - r.left) / r.width * audio.duration;
+// Barra de progreso: tocar o arrastrar para ir a cualquier punto
+[$("prog"), $("teleProg")].forEach(b => {
+  const ir = e => { const r = b.getBoundingClientRect(); if (audio.duration)
+    audio.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * audio.duration; };
+  b.addEventListener("pointerdown", e => { b.setPointerCapture(e.pointerId); ir(e);
+    b.onpointermove = ir; b.onpointerup = () => { b.onpointermove = null; }; });
+});
+const saltar = s => { if (audio.duration) audio.currentTime = Math.min(audio.duration - 0.5, Math.max(0, audio.currentTime + s)); };
+["menos","tMenos"].forEach(id => $(id).onclick = () => saltar(-10));
+["mas","tMas"].forEach(id => $(id).onclick = () => saltar(10));
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") saltar(-10); else if (e.key === "ArrowRight") saltar(10);
+  else if (e.key === " ") { e.preventDefault(); alternar(); }
 });
 audio.addEventListener("play", pintarBotones);
 audio.addEventListener("pause", pintarBotones);
@@ -217,11 +241,16 @@ audio.addEventListener("ended", () => mover(1));
 audio.addEventListener("timeupdate", () => {
   const pc = audio.duration ? audio.currentTime / audio.duration * 100 : 0;
   document.querySelectorAll(".prog i").forEach(i => i.style.width = pc + "%");
+  document.querySelectorAll(".prog b").forEach(i => i.style.left = pc + "%");
+  $("barAct").textContent = fmt(audio.currentTime); $("barTot").textContent = fmt(audio.duration);
   $("teleAct").textContent = fmt(audio.currentTime); $("teleTot").textContent = fmt(audio.duration);
 });
 if ("mediaSession" in navigator) {
   navigator.mediaSession.setActionHandler("previoustrack", () => mover(-1));
   navigator.mediaSession.setActionHandler("nexttrack", () => mover(1));
+  navigator.mediaSession.setActionHandler("seekbackward", () => saltar(-10));
+  navigator.mediaSession.setActionHandler("seekforward", () => saltar(10));
+  navigator.mediaSession.setActionHandler("seekto", d => { audio.currentTime = d.seekTime; });
 }
 $("bg").style.backgroundImage = "url(img/portada.jpg)";
 pintarBotones();
