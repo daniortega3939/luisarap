@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0b10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LuisaRap">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<title>LuisaRap</title>
+<style>
+  :root { --acento:#b56cff; --texto:#f4f1fa; --gris:#a7a2b3; --fondo:#0b0b10; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--fondo); color:var(--texto);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  #bg { position:fixed; inset:0; background-size:cover; background-position:center;
+    filter:blur(28px) brightness(.45) saturate(1.3); transform:scale(1.15); transition:background-image .6s; z-index:-2; }
+  #velo { position:fixed; inset:0; background:linear-gradient(180deg,rgba(11,11,16,.2) 0%,rgba(11,11,16,.85) 55%,var(--fondo) 100%); z-index:-1; }
+  main { max-width:760px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 24px) 18px 140px; }
+  header { display:flex; gap:22px; align-items:flex-end; flex-wrap:wrap; }
+  header img { width:min(240px,62vw); aspect-ratio:1; border-radius:8px; box-shadow:0 18px 50px rgba(0,0,0,.6); }
+  .tipo { font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--gris); }
+  h1 { font-size:clamp(44px,11vw,84px); margin:4px 0 6px; line-height:1; letter-spacing:-.02em; }
+  .meta { color:var(--gris); font-size:14px; }
+  .meta b { color:var(--texto); }
+  .acciones { display:flex; align-items:center; gap:16px; margin:26px 0 14px; }
+  .play { width:58px; height:58px; border-radius:50%; border:0; background:var(--acento); color:#111;
+    display:grid; place-items:center; cursor:pointer; box-shadow:0 8px 24px rgba(181,108,255,.45); }
+  .play svg { width:26px; height:26px; }
+  .boton { background:none; border:1px solid rgba(255,255,255,.3); color:var(--texto); border-radius:20px;
+    padding:8px 14px; font-size:13px; cursor:pointer; }
+  ol { list-style:none; padding:0; margin:0; }
+  li { display:grid; grid-template-columns:28px 64px 1fr auto; gap:12px; align-items:center;
+    padding:8px; border-radius:6px; cursor:pointer; }
+  li:hover { background:rgba(255,255,255,.07); }
+  li.activa { background:rgba(181,108,255,.16); }
+  li.activa .titulo { color:var(--acento); }
+  li.pendiente { opacity:.45; cursor:default; }
+  .num { color:var(--gris); text-align:center; font-variant-numeric:tabular-nums; }
+  li img { width:64px; height:36px; object-fit:cover; border-radius:4px; }
+  .titulo { font-weight:600; font-size:15px; }
+  .artista { color:var(--gris); font-size:13px; margin-top:2px; }
+  .dur { color:var(--gris); font-size:13px; font-variant-numeric:tabular-nums; }
+  .creditos { color:var(--gris); font-size:12px; margin-top:28px; line-height:1.6; }
+  /* barra inferior */
+  #barra { position:fixed; left:0; right:0; bottom:0; padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);
+    background:rgba(18,16,24,.92); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    display:none; grid-template-columns:48px 1fr auto; gap:12px; align-items:center; }
+  #barra.on { display:grid; }
+  #barra img { width:48px; height:48px; border-radius:4px; object-fit:cover; cursor:pointer; }
+  #barra .titulo { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #barra .ctrl { display:flex; gap:6px; }
+  .ic { background:none; border:0; color:var(--texto); width:40px; height:40px; cursor:pointer; display:grid; place-items:center; }
+  .ic svg { width:24px; height:24px; }
+  .prog { grid-column:1/-1; height:4px; background:rgba(255,255,255,.2); border-radius:2px; cursor:pointer; position:relative; }
+  .prog i { position:absolute; left:0; top:0; bottom:0; background:var(--acento); border-radius:2px; width:0; }
+  /* modo tele */
+  #tele { position:fixed; inset:0; background:#000 center/cover no-repeat; display:none; z-index:10; }
+  #tele.on { display:block; }
+  #tele .info { position:absolute; left:0; right:0; bottom:0; padding:5vh 5vw 4vh;
+    background:linear-gradient(0deg,rgba(0,0,0,.85),rgba(0,0,0,0)); }
+  #tele .t { font-size:clamp(22px,4vw,54px); font-weight:800; }
+  #tele .a { color:#ddd; font-size:clamp(14px,2vw,26px); margin:4px 0 18px; }
+  #tele .prog { height:6px; }
+  #tele .tiempos { display:flex; justify-content:space-between; color:#ccc; font-size:clamp(12px,1.4vw,18px); margin-top:8px; font-variant-numeric:tabular-nums; }
+  #tele .cerrar { position:absolute; top:calc(env(safe-area-inset-top) + 14px); right:14px; background:rgba(0,0,0,.5); border-radius:50%; }
+  #tele .ctrl { position:absolute; top:calc(env(safe-area-inset-top) + 14px); left:14px; display:flex; gap:6px; }
+  #tele .ctrl .ic { background:rgba(0,0,0,.5); border-radius:50%; }
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="velo"></div>
+<main>
+  <header>
+    <img src="img/portada.jpg" alt="Portada de LuisaRap">
+    <div>
+      <div class="tipo">Álbum</div>
+      <h1>LuisaRap</h1>
+      <div class="meta"><b>LuisaRap</b> | LR Records | <span id="resumen"></span></div>
+    </div>
+  </header>
+  <div class="acciones">
+    <button class="play" id="playGrande" aria-label="Reproducir"></button>
+    <button class="boton" id="botonTele">Modo tele</button>
+  </div>
+  <ol id="lista"></ol>
+</main>
+
+<div id="barra">
+  <img id="barraImg" alt="">
+  <div><div class="titulo" id="barraTitulo"></div><div class="artista" id="barraArtista"></div></div>
+  <div class="ctrl">
+    <button class="ic" id="ant" aria-label="Anterior"></button>
+    <button class="ic" id="pp" aria-label="Reproducir o pausar"></button>
+    <button class="ic" id="sig" aria-label="Siguiente"></button>
+  </div>
+  <div class="prog" id="prog"><i></i></div>
+</div>
+
+<div id="tele">
+  <div class="ctrl">
+    <button class="ic" id="tAnt" aria-label="Anterior"></button>
+    <button class="ic" id="tPp" aria-label="Reproducir o pausar"></button>
+    <button class="ic" id="tSig" aria-label="Siguiente"></button>
+  </div>
+  <button class="ic cerrar" id="cerrarTele" aria-label="Cerrar modo tele"></button>
+  <div class="info">
+    <div class="t" id="teleTitulo"></div>
+    <div class="a" id="teleArtista"></div>
+    <div class="prog" id="teleProg"><i></i></div>
+    <div class="tiempos"><span id="teleAct">0:00</span><span id="teleTot">0:00</span></div>
+  </div>
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+const PISTAS = [
+  { titulo:"Hola, soy Luis (intro)", artista:"LuisaRap", audio:"audio/00-intro.mp3", fondo:"img/estudio.jpg" },
+  { titulo:"She Don't Give a Fo", artista:"LuisaRap", audio:"audio/01.mp3", fondo:"img/fondo1.jpg" },
+  { titulo:"malibU", artista:"LuisaRap", audio:"audio/02.mp3", fondo:"img/fondo2.jpg" },
+  { titulo:"DtMF", artista:"LuisaRap", audio:"audio/03.mp3", fondo:"img/fondo3.jpg" },
+  { titulo:"Tu Aroma", artista:"LuisaRap", audio:"audio/04.mp3", fondo:"img/fondo4.jpg" },
+];
+const ICON = {
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
+  prev:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg>',
+  next:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7 4.3 4.3l6.3 6.3 6.3-6.3z"/></svg>',
+};
+const $ = id => document.getElementById(id);
+const audio = $("audio");
+let actual = -1;
+const fmt = s => isFinite(s) ? Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0") : "";
+
+// Comprueba qué pistas existen ya y su duración
+async function cargarDuraciones() {
+  let total = 0, n = 0;
+  await Promise.all(PISTAS.map((p,i) => new Promise(ok => {
+    const a = new Audio(); a.preload = "metadata";
+    a.onloadedmetadata = () => { p.dur = a.duration; p.lista = true; total += a.duration; if (i > 0) n++; ok(); };
+    a.onerror = () => { p.lista = false; ok(); };
+    a.src = p.audio;
+  })));
+  $("resumen").textContent = (n === 1 ? "1 canción" : n + " canciones") + ", " + Math.max(1, Math.round(total/60)) + " min";
+  pintarLista();
+}
+
+function pintarLista() {
+  const ol = $("lista"); ol.replaceChildren();
+  PISTAS.forEach((p,i) => {
+    const li = document.createElement("li");
+    if (!p.lista) li.classList.add("pendiente");
+    if (i === actual) li.classList.add("activa");
+    const num = document.createElement("div"); num.className = "num"; num.textContent = i === 0 ? "" : i;
+    const img = document.createElement("img"); img.src = p.fondo; img.alt = "";
+    const txt = document.createElement("div");
+    const t = document.createElement("div"); t.className = "titulo"; t.textContent = p.titulo;
+    const a = document.createElement("div"); a.className = "artista"; a.textContent = p.lista ? p.artista : "Próximamente";
+    txt.append(t, a);
+    const d = document.createElement("div"); d.className = "dur"; d.textContent = p.lista ? fmt(p.dur) : "";
+    li.append(num, img, txt, d);
+    li.onclick = () => p.lista && reproducir(i);
+    ol.append(li);
+  });
+}
+
+function reproducir(i) {
+  const p = PISTAS[i]; if (!p || !p.lista) return;
+  actual = i; audio.src = p.audio; audio.play();
+  $("bg").style.backgroundImage = `url(${p.fondo})`;
+  $("tele").style.backgroundImage = `url(${p.fondo})`;
+  $("barraImg").src = p.fondo; $("barraTitulo").textContent = p.titulo; $("barraArtista").textContent = p.artista;
+  $("teleTitulo").textContent = p.titulo; $("teleArtista").textContent = p.artista;
+  $("barra").classList.add("on");
+  pintarLista();
+  if ("mediaSession" in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({ title:p.titulo, artist:p.artista, album:"LuisaRap",
+      artwork:[{ src:"img/icono-512.png", sizes:"512x512", type:"image/png" }] });
+  }
+}
+function mover(d) {
+  let i = actual;
+  do { i += d; } while (i >= 0 && i < PISTAS.length && !PISTAS[i].lista);
+  if (i >= 0 && i < PISTAS.length) reproducir(i);
+}
+function alternar() {
+  if (actual < 0) { mover(1); return; }
+  audio.paused ? audio.play() : audio.pause();
+}
+function pintarBotones() {
+  const ic = audio.paused ? ICON.play : ICON.pause;
+  $("playGrande").innerHTML = ic; $("pp").innerHTML = ic; $("tPp").innerHTML = ic;
+}
+["ant","tAnt"].forEach(id => { $(id).innerHTML = ICON.prev; $(id).onclick = () => mover(-1); });
+["sig","tSig"].forEach(id => { $(id).innerHTML = ICON.next; $(id).onclick = () => mover(1); });
+["pp","tPp","playGrande"].forEach(id => $(id).onclick = alternar);
+$("cerrarTele").innerHTML = ICON.x;
+$("cerrarTele").onclick = () => { $("tele").classList.remove("on"); document.fullscreenElement && document.exitFullscreen(); };
+$("botonTele").onclick = () => {
+  if (actual < 0) mover(1);
+  $("tele").classList.add("on");
+  document.documentElement.requestFullscreen?.().catch(() => {});
+};
+$("barraImg").onclick = () => $("tele").classList.add("on");
+[$("prog"), $("teleProg")].forEach(b => b.onclick = e => {
+  const r = b.getBoundingClientRect(); if (audio.duration) audio.currentTime = (e.clientX - r.left) / r.width * audio.duration;
+});
+audio.addEventListener("play", pintarBotones);
+audio.addEventListener("pause", pintarBotones);
+audio.addEventListener("ended", () => mover(1));
+audio.addEventListener("timeupdate", () => {
+  const pc = audio.duration ? audio.currentTime / audio.duration * 100 : 0;
+  document.querySelectorAll(".prog i").forEach(i => i.style.width = pc + "%");
+  $("teleAct").textContent = fmt(audio.currentTime); $("teleTot").textContent = fmt(audio.duration);
+});
+if ("mediaSession" in navigator) {
+  navigator.mediaSession.setActionHandler("previoustrack", () => mover(-1));
+  navigator.mediaSession.setActionHandler("nexttrack", () => mover(1));
+}
+$("bg").style.backgroundImage = "url(img/portada.jpg)";
+pintarBotones();
+cargarDuraciones();
+</script>
+</body>
+</html>
